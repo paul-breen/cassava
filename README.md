@@ -347,6 +347,15 @@ WINDOWS-1252
 $ python -m cassava --encoding WINDOWS-1252 -C print qc data.csv
 ```
 
+### The CLI exit code
+
+When batch processing multiple files, it's often useful to initially just identify those files that have some sort of QC issue, to target for closer investigation.  A quick way of doing this is to loop over the files and capture the exit code from the cassava CLI.  If any processing issue that would cause a colour-coded exception message to be emitted (e.g. a warning or error) then the exit code of the CLI will be > 0.  If no exception occurred, then the exit code will be 0:
+
+```bash
+$ python -m cassava -C print qc data.csv > /dev/null; echo "exit code = $?"
+exit code = 1
+```
+
 ## Using the package
 
 (Also see the [API documentation](https://paul-breen.github.io/cassava/).)
@@ -441,6 +450,9 @@ The `Cassava` object has the following instance variables:
         self.fp = None
         self.header_row = []
         self.rows = []
+        self.fig = None
+        self.axs = []
+        self.status = CassavaStatus.undefined
 ```
 
 * path: The input file path (`str`)
@@ -450,6 +462,9 @@ The `Cassava` object has the following instance variables:
 * fp: The file pointer for the input file (`file` object)
 * header_row: The (optional) header row, parsed from the input data (`list`)
 * rows: All rows parsed from the input data (`list` of `list`s)
+* fig: The plot figure object (`matplotlib.figure.Figure`)
+* axs: The plot axes array (`list` of `matplotlib.axes.Axes`)
+* status: The overall status of a processing run (`CassavaStatus`)
 
 ### Reading input data
 
