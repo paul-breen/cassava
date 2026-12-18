@@ -117,7 +117,7 @@ class Cassava(object):
             self.print_status(str(e), CassavaStatus.error)
 
             if not self.conf['forgive']:
-                sys.exit()
+                sys.exit(1)
 
     def _get_unicode_decode_error_context(self, e, N=20):
         """
