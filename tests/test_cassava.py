@@ -739,3 +739,41 @@ def test_print_stats_float_format_specifier(capsys, fmt, expected):
         captured = capsys.readouterr()
         assert captured.out == expected
 
+@pytest.mark.parametrize(['statuses','expected'], [
+([cassava.CassavaStatus.undefined], cassava.CassavaStatus.undefined),
+([cassava.CassavaStatus.neutral], cassava.CassavaStatus.neutral),
+([cassava.CassavaStatus.ok], cassava.CassavaStatus.ok),
+([cassava.CassavaStatus.ok, cassava.CassavaStatus.warn], cassava.CassavaStatus.warn),
+([cassava.CassavaStatus.ok, cassava.CassavaStatus.warn, cassava.CassavaStatus.error], cassava.CassavaStatus.error),
+([cassava.CassavaStatus.error, cassava.CassavaStatus.warn, cassava.CassavaStatus.ok], cassava.CassavaStatus.error),
+([cassava.CassavaStatus.error, cassava.CassavaStatus.ok, cassava.CassavaStatus.warn], cassava.CassavaStatus.error),
+([cassava.CassavaStatus.warn, cassava.CassavaStatus.ok, cassava.CassavaStatus.error], cassava.CassavaStatus.error),
+])
+def test_set_overall_status(dummy_cassava, statuses, expected):
+    f = dummy_cassava
+
+    for status in statuses:
+        f.set_overall_status(status)
+    assert f.status == expected
+
+def test_set_overall_status_invalid_type(dummy_cassava):
+    f = dummy_cassava
+
+    with pytest.raises(TypeError):
+        f.set_overall_status(1)
+
+@pytest.mark.parametrize(['path','opts','expected'], [
+('/data/dt-valid.csv', {'header_row': 0, 'first_data_row': 1}, cassava.CassavaStatus.ok),
+('/data/encoded_utf-8_bom.csv', {'header_row': 0, 'first_data_row': 1}, cassava.CassavaStatus.warn),
+('/data/cells-missing.csv', {'header_row': 0, 'first_data_row': 1}, cassava.CassavaStatus.error),
+])
+def test_set_overall_status_from_test_data(path, opts, expected):
+    in_file = base + path
+    conf = cassava.Cassava.DEFAULTS.copy()
+    conf.update(opts)
+
+    with cassava.Cassava(path=in_file, conf=conf) as f:
+        f.read()
+        f.print_qc()
+        assert f.status == expected
+

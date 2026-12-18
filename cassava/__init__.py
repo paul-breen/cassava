@@ -83,6 +83,7 @@ class Cassava(object):
         self.rows = []
         self.fig = None
         self.axs = []
+        self.status = CassavaStatus.undefined
         sys.excepthook = self._exception_handler
 
     def _exception_handler(self, etype, e, tb, verbose_hook=sys.excepthook):
@@ -218,6 +219,8 @@ class Cassava(object):
         any commented header section is first read and processed, and used to
         automatically set the header_row and first_data_row config items
 
+        On successful reading of the input, self.status is set to ok
+
         :returns: The rows
         :rtype: list
         """
@@ -235,8 +238,28 @@ class Cassava(object):
             raise e
 
         self.store_header()
+        self.status = CassavaStatus.ok
 
         return self.rows
+
+    def set_overall_status(self, status):
+        """
+        Set the overall status of a processing run
+
+        This is used to ensure that the highest level status of each
+        processing step is tracked (e.g., ok < warn < error) and set in
+        self.status
+
+        :param status: The status of the processing step to track
+        :type status: CassavaStatus
+        :raises: TypeError
+        """
+
+        if not isinstance(status, CassavaStatus):
+            raise TypeError('status must be of type CassavaStatus')
+
+        if status.value > self.status.value:
+            self.status = status
 
     def process_commented_header(self):
         """
@@ -720,6 +743,8 @@ class Cassava(object):
             if cell.startswith(UTF_8_BOM):
                 msg = {'x': x, 'y': y, 'data': {'has_bom': True}, 'status': CassavaStatus.warn}
 
+        self.set_overall_status(msg['status'])
+
         return msg
 
     def check_column_counts(self):
@@ -740,11 +765,13 @@ class Cassava(object):
                     msg = {'x': None, 'y': y, 'data': {'is_first_row': True, 'ncols': len(row)}, 'status': CassavaStatus.ok}
                 else:
                     msg = {'x': None, 'y': y, 'data': {'is_first_row': False, 'ncols': len(row)}, 'status': CassavaStatus.undefined}
+
                     if len(row) != first_line_ncols:
                         msg['status'] = CassavaStatus.error
                     else:
                         msg['status'] = CassavaStatus.ok
 
+                self.set_overall_status(msg['status'])
                 yield msg
 
     def check_empty_columns(self):
@@ -772,6 +799,7 @@ class Cassava(object):
                     pass
 
             msg = {'x': x, 'y': None, 'data': {'is_empty': is_empty}, 'status': status}
+            self.set_overall_status(msg['status'])
             yield msg
 
     def check_empty_rows(self):
@@ -793,6 +821,7 @@ class Cassava(object):
                     break
 
             msg = {'x': None, 'y': y, 'data': {'is_empty': is_empty}, 'status': status}
+            self.set_overall_status(msg['status'])
             yield msg
 
     def compute_column_stats(self):
@@ -806,6 +835,7 @@ class Cassava(object):
             Y = self.get_y_axis_data(ycol)
             stats = self.compute_stats(Y)
             msg = {'x': ycol, 'y': None, 'data': stats, 'status': CassavaStatus.ok}
+            self.set_overall_status(msg['status'])
             yield msg
 
     def check_column_outliers_iqr(self, k=1.5):
@@ -827,11 +857,13 @@ class Cassava(object):
             # High outliers
             for y in np.where(Y > stats['q3'] + k * iqr)[0]:
                 msg = {'x': ycol, 'y': y + y0, 'data': {'value': Y[y]}, 'status': CassavaStatus.error}
+                self.set_overall_status(msg['status'])
                 yield msg
 
             # Low outliers
             for y in np.where(Y < stats['q1'] - k * iqr)[0]:
                 msg = {'x': ycol, 'y': y + y0, 'data': {'value': Y[y]}, 'status': CassavaStatus.error}
+                self.set_overall_status(msg['status'])
                 yield msg
 
     def print_bom(self):
