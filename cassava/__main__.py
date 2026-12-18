@@ -1,7 +1,8 @@
+import sys
 import argparse
 import json
 
-from cassava import Cassava, __version__, ENCODING
+from cassava import Cassava, __version__, ENCODING, CassavaStatus
 
 DEF_OPT_DELIMITER = ','
 DEF_OPT_RANGE_DELIMITER = '-'
@@ -141,6 +142,7 @@ def main():
     args = parse_cmdln()
     conf = Cassava.DEFAULTS.copy()
     mode = 'r'
+    retval = 0
 
     # Options go in the configuration
     in_file = args.in_file
@@ -183,6 +185,12 @@ def main():
         else:
             raise ValueError('Unsupported command')
 
+        # Flag to the caller if any processing issue occurred
+        if f.status in [CassavaStatus.warn, CassavaStatus.error]:
+            retval = 1
+
+    return retval
+
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
 
