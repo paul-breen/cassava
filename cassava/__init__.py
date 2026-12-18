@@ -35,10 +35,10 @@ class CassavaStatus(Enum):
     """
 
     undefined = -1
-    ok = 1
-    warn = 2
-    error = 3
-    neutral = 4
+    neutral = 1
+    ok = 11
+    warn = 12
+    error = 13
 
 class Cassava(object):
     """
@@ -426,14 +426,14 @@ class Cassava(object):
 
         prefix = ' ' * indent
 
-        if status is CassavaStatus.ok:
+        if status is CassavaStatus.neutral:
+            print(prefix + _term.blue(text), end=end)
+        elif status is CassavaStatus.ok:
             print(prefix + _term.green(text), end=end)
         elif status is CassavaStatus.warn:
             print(prefix + _term.yellow(text), end=end)
         elif status is CassavaStatus.error:
             print(prefix + _term.red(text), end=end)
-        elif status is CassavaStatus.neutral:
-            print(prefix + _term.blue(text), end=end)
         else:
             print(prefix + text, end=end)
 
