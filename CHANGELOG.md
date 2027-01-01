@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.6.0] - 2026-12-18
+
+### Added
+
+- Add support for an overall status instance variable
+- Add function to set overall status of a processing run
+
+### Changed
+
+- Refactor CassavaStatus enum to support setting overall status
+
 ## [v0.5.1] - 2026-10-08
 
 ### Changed
